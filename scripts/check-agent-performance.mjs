@@ -4,7 +4,7 @@ const baseUrl = process.argv[2] || 'https://chess.luca-ai.com.br';
 const profiles = (process.argv[3] || 'gpt-5-6-sol,grok-4-5').split(',').filter(Boolean);
 const maxLatencyMs = Number(process.env.AGENT_PERF_MAX_LATENCY_MS) || 25_000;
 const maxInputChars = Number(process.env.AGENT_PERF_MAX_INPUT_CHARS) || 500;
-const maxOutputChars = Number(process.env.AGENT_PERF_MAX_OUTPUT_CHARS) || 50;
+const maxOutputChars = Number(process.env.AGENT_PERF_MAX_OUTPUT_CHARS) || 2_000;
 const game = new Chess();
 
 const results = [];
@@ -35,7 +35,9 @@ for (const profileId of profiles) {
     && legalMove
     && wallMs <= maxLatencyMs
     && payload.inputChars <= maxInputChars
-    && payload.outputChars <= maxOutputChars;
+    && payload.outputChars <= maxOutputChars
+    && typeof payload.private === 'string'
+    && typeof payload.global === 'string';
   results.push({
     profileId,
     status: response.status,
@@ -52,6 +54,6 @@ for (const profileId of profiles) {
 
 console.table(results);
 if (results.some((result) => !result.pass)) {
-  console.error(`RED: expected latency<=${maxLatencyMs}ms, input<=${maxInputChars} chars, output<=${maxOutputChars} chars and a legal move.`);
+  console.error(`RED: expected latency<=${maxLatencyMs}ms, input<=${maxInputChars} chars, output<=${maxOutputChars} chars, free-form messages and a legal move.`);
   process.exitCode = 1;
 }

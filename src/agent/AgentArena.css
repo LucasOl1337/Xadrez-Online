@@ -117,8 +117,8 @@
 .thought-meta strong { color: #f1f5eb; font-family: Georgia, serif; font-size: 17px; }
 .thought-meta span { color: #939c8e; font-family: monospace; font-size: 11px; }
 .private-thought p { margin: 0 0 11px; color: #c2c9bd; font-size: 13px; line-height: 1.55; }
-.private-thought p b { display: block; margin-bottom: 3px; color: #c9ee9e; font-size: 10px; letter-spacing: .05em; text-transform: uppercase; }
-.private-thought p.strategy-emphasis { margin-inline: -4px; padding: 8px 9px; border-left: 2px solid rgba(185,234,122,.58); border-radius: 0 7px 7px 0; background: rgba(130,173,78,.08); }
+.private-thought .model-authored-message { white-space: pre-wrap; overflow-wrap: anywhere; }
+.private-thought .model-authored-silence { color: #7e8779; font-style: italic; }
 .private-thought small { display: block; padding-top: 8px; border-top: 1px solid #32382f; color: #7b8475; font-size: 10px; }
 
 .scroll-follow-button { position: absolute; right: 14px; bottom: 14px; z-index: 8; display: inline-flex; align-items: center; gap: 6px; padding: 8px 11px; border: 1px solid rgba(185,234,122,.45); border-radius: 999px; color: #e8f8d6; background: rgba(35,45,28,.96); box-shadow: 0 8px 24px rgba(0,0,0,.4); font-size: 11px; font-weight: 800; cursor: pointer; }
@@ -134,7 +134,7 @@
 .global-message > div { display: flex; justify-content: space-between; gap: 10px; }
 .global-message strong { overflow: hidden; color: #eef3e8; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .global-message span { color: #899184; font-size: 10px; white-space: nowrap; }
-.global-message p { margin: 7px 0 0; color: #c0c8ba; font-size: 13px; line-height: 1.5; }
+.global-message p { margin: 7px 0 0; color: #c0c8ba; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .human-global-composer { display: grid; gap: 5px; padding: 9px 12px 12px; border-top: 1px solid #30362d; }
 .human-global-composer span { color: #8f998a; font-size: 9px; }
 .human-global-composer input { width: 100%; padding: 9px 10px; border: 1px solid #3a4335; border-radius: 8px; color: #eaf0e4; background: #11140f; font: inherit; font-size: 12px; }

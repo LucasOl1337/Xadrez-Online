@@ -11,7 +11,7 @@ Real-time online multiplayer chess — get matched with a random opponent in sec
 - **Server-validated moves** — rules enforced with `chess.js` (legal moves, check, checkmate, draws) so the server stays authoritative and clients can't cheat.
 - **Game clock** — per-player timer with increment.
 - **Reconnect handling** — drop and rejoin an in-progress game without losing state.
-- **AI Arena** — run AI-vs-AI matches or play as White/Black against Claude, GPT, or Grok profiles through 9Router.
+- **AI Arena** — run AI-vs-AI matches or play as White/Black against Claude, GPT, or Grok profiles through the official Sennin 9Router on the VM (public tunnel `chess-router.bombapvp.com` → `68.183.26.96`). See `DocsDev/9router.md`.
 - **Persistent match review** — saved matches, private/global chats, strategic reports, material score, captured pieces, and move-by-move review.
 - **Safe agent timeouts** — transient model failures pause and preserve the match instead of injecting an automatic fallback move.
 - **Edge-deployable** — the SPA and agent API ship together to Cloudflare Workers via Wrangler (`worker/`).

@@ -1,0 +1,28 @@
+FAIL openai/gpt-5.4-mini |   {    "error": {      "message": "No active credentials for provider: openai",      "type": "invalid_request_error",      "code": "model_no
+FAIL openai/gpt-5.4 |   {    "error": {      "message": "No active credentials for provider: openai",      "type": "invalid_request_error",      "code": "model_no
+FAIL openai/gpt-5.4-nano |   {    "error": {      "message": "No active credentials for provider: openai",      "type": "invalid_request_error",      "code": "model_no
+FAIL openai/gpt-4o-mini |   {    "error": {      "message": "No active credentials for provider: openai",      "type": "invalid_request_error",      "code": "model_no
+FAIL openai/gpt-4.1-mini |   {    "error": {      "message": "No active credentials for provider: openai",      "type": "invalid_request_error",      "code": "model_no
+FAIL openai/o4-mini |   {    "error": {      "message": "No active credentials for provider: openai",      "type": "invalid_request_error",      "code": "model_no
+OK   cx/gpt-5.4-mini | ms | OK
+OK   cx/gpt-5.4 | ms | OK
+OK   cx/gpt-5.5 | ms | OK
+OK   cx/gpt-5.5-high | ms | OK
+OK   cx/gpt-5.5-xhigh | ms | OK
+OK   cx/gpt-5.6-luna | ms | OK
+OK   cx/gpt-5.6-terra | ms | OK
+OK   cx/gpt-5.4-mini-xhigh | ms | OK
+FAIL groq/llama-3.3-70b-versatile |   {    "error": {      "message": "No active credentials for provider: groq",      "type": "invalid_request_error",      "code": "model_not_
+FAIL groq/meta-llama/llama-4-maverick-17b-128e-instruct |   {    "error": {      "message": "No active credentials for provider: groq",      "type": "invalid_request_error",      "code": "model_not_
+FAIL groq/qwen/qwen3-32b |   {    "error": {      "message": "No active credentials for provider: groq",      "type": "invalid_request_error",      "code": "model_not_
+FAIL groq/openai/gpt-oss-120b |   {    "error": {      "message": "No active credentials for provider: groq",      "type": "invalid_request_error",      "code": "model_not_
+FAIL ocg/glm-5.2 |   {    "error": {      "message": "[opencode-go/glm-5.2] [401]: {\u0022type\u0022:\u0022error\u0022,\u0022error\u0022:{\u0022type\u0022:\u00
+FAIL ocg/deepseek-v4-flash |   {    "error": {      "message": "[opencode-go/deepseek-v4-flash] [401]: {\u0022type\u0022:\u0022error\u0022,\u0022error\u0022:{\u0022type\
+FAIL ocg/qwen3.6-plus |   {    "error": {      "message": "[opencode-go/qwen3.6-plus] [401]: {\u0022type\u0022:\u0022error\u0022,\u0022error\u0022:{\u0022type\u0022
+FAIL ocg/minimax-m2.5 |   {    "error": {      "message": "[opencode-go/minimax-m2.5] [401]: {\u0022type\u0022:\u0022error\u0022,\u0022error\u0022:{\u0022type\u0022
+FAIL ocg/kimi-k2.5 |   {    "error": {      "message": "[opencode-go/kimi-k2.5] [401]: {\u0022type\u0022:\u0022error\u0022,\u0022error\u0022:{\u0022type\u0022:\u
+FAIL xai/grok-4.5 |   {    "error": {      "message": "[xai/grok-4.5] [403]: {\u0022code\u0022:\u0022unauthenticated:bad-credentials\u0022,\u0022error\u0022:\u0
+FAIL xai/grok-code-fast-1 |   {    "error": {      "message": "[xai/grok-code-fast-1] [403]: {\u0022code\u0022:\u0022unauthenticated:bad-credentials\u0022,\u0022error\u
+FAIL xai/grok-4.3 |   {    "error": {      "message": "[xai/grok-4.3] [403]: {\u0022code\u0022:\u0022unauthenticated:bad-credentials\u0022,\u0022error\u0022:\u0
+FAIL gcli/grok-4.5-low |   {    "error": {      "message": "[grok-cli/grok-4.5-low] [401]: {\u0022error\u0022:\u0022Invalid or expired credentials (auth_kind=bearer,
+FAIL gcli/grok-build |   {    "error": {      "message": "[grok-cli/grok-build] [401]: {\u0022error\u0022:\u0022Invalid or expired credentials (auth_kind=bearer, x

@@ -1,0 +1,320 @@
+{
+  "actors": [
+    {
+      "id": "jogador-online",
+      "name": "Jogador casual",
+      "description": "Abre o site querendo uma partida rápida contra alguém, sem cadastro."
+    },
+    {
+      "id": "amigo-convidado",
+      "name": "Amigo convidado",
+      "description": "Recebe um link de sala privada e entra para jogar contra quem o convidou."
+    },
+    {
+      "id": "pesquisador-arena",
+      "name": "Pesquisador da arena",
+      "description": "Usa a arena para comparar modelos de IA jogando entre si ou contra ele."
+    }
+  ],
+  "categories": [
+    { "id": "partida", "title": "Entrar em partida" },
+    { "id": "conexao", "title": "Conexão e reentrada" },
+    { "id": "arena", "title": "Arena de IA" },
+    { "id": "revisao", "title": "Revisão de partida" }
+  ],
+  "journeys": [
+    {
+      "id": "partida-rapida",
+      "title": "Jogar uma partida rápida contra um desconhecido",
+      "actor": "jogador-online",
+      "category": "partida",
+      "scenario": "Alguém abre o site com dez minutos livres e quer jogar imediatamente, sem criar conta.",
+      "goal": "Estar jogando em segundos, com o relógio correndo.",
+      "stages": [
+        {
+          "title": "Emparelhar",
+          "moments": [
+            {
+              "id": "chc-entrar",
+              "title": "Chega na tela inicial",
+              "doing": "Vê as opções de jogo e escolhe partida rápida.",
+              "thinking": "[Assumption] Preciso me cadastrar? Espero que não.",
+              "feeling": 4,
+              "pain": "[Assumption] Sem identidade persistente, nada acompanha o jogador entre sessões.",
+              "opportunity": "[Assumption] Apelido opcional guardado localmente, sem exigir cadastro.",
+              "evidence": "",
+              "frontstage": "Tela inicial com os modos de jogo.",
+              "backstage": "Aplicação de página única, com o modo de jogo mantido em estado do cliente.",
+              "support": "Navegador."
+            },
+            {
+              "id": "chc-fila",
+              "title": "Espera na fila de emparelhamento",
+              "doing": "Aguarda enquanto o servidor procura um oponente disponível.",
+              "thinking": "[Assumption] Tem gente jogando agora? Ou vou esperar para sempre?",
+              "feeling": 2,
+              "pain": "[Assumption] Fila sem indicação de quantos estão online transforma pouca gente conectada em espera sem explicação.",
+              "opportunity": "[Assumption] Mostrar jogadores na fila e oferecer a arena de IA como alternativa após alguns segundos.",
+              "evidence": "",
+              "frontstage": "Estado de espera por oponente.",
+              "backstage": "Gerenciador de salas mantém a fila e cria a sala ao encontrar par.",
+              "support": "Servidor de partidas."
+            },
+            {
+              "id": "chc-relogio",
+              "title": "Joga com relógio e incremento",
+              "doing": "Move as peças com o tempo correndo e ganha incremento a cada lance.",
+              "thinking": "[Assumption] O relógio dele bate com o meu? Não quero perder por atraso de rede.",
+              "feeling": 4,
+              "pain": "[Assumption] Relógio percebido no cliente e relógio real no servidor podem divergir sob rede ruim, e a diferença aparece justamente no lance decisivo.",
+              "opportunity": "[Assumption] Sinal visível quando a diferença entre os relógios passar de um limite.",
+              "evidence": "",
+              "frontstage": "Tabuleiro com os dois relógios.",
+              "backstage": "Servidor valida cada lance e é a autoridade sobre a legalidade e o tempo.",
+              "support": "Servidor de partidas."
+            }
+          ]
+        },
+        {
+          "title": "Encerrar",
+          "moments": [
+            {
+              "id": "chc-fim",
+              "title": "Oferece empate, desiste ou fecha a partida",
+              "doing": "Usa as ações de fim de partida e recebe a resposta do oponente.",
+              "thinking": "[Assumption] Ele aceitou? Ou só sumiu?",
+              "feeling": 3,
+              "pain": "[Assumption] Oponente que abandona sem desistir formalmente deixa o fim da partida ambíguo.",
+              "opportunity": "[Assumption] Contagem visível até a vitória por abandono quando o oponente some.",
+              "evidence": "",
+              "frontstage": "Ações de empate, desistência e revanche.",
+              "backstage": "Mensagens dedicadas de oferta, aceite, recusa, desistência, saída e revanche.",
+              "support": "Servidor de partidas."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sala-privada",
+      "title": "Jogar contra um amigo por link",
+      "actor": "amigo-convidado",
+      "category": "partida",
+      "scenario": "Dois conhecidos combinam de jogar e um manda o link da sala para o outro.",
+      "goal": "Entrar direto na sala certa, sem código nem cadastro.",
+      "stages": [
+        {
+          "title": "Convidar e entrar",
+          "moments": [
+            {
+              "id": "chc-link",
+              "title": "Abre o link recebido",
+              "doing": "Clica no endereço da sala e cai no tabuleiro com o amigo.",
+              "thinking": "[Assumption] Um clique e já estou dentro. Bom.",
+              "feeling": 5,
+              "pain": "[Assumption] Quem tiver o link entra: não há controle de quem ocupa a vaga primeiro.",
+              "opportunity": "[Assumption] Link de uso único, expirando ao ser consumido.",
+              "evidence": "",
+              "frontstage": "Sala privada aberta a partir do endereço.",
+              "backstage": "Entrada em sala identificada, com o gerenciador de salas alocando os lados.",
+              "support": "Servidor de partidas."
+            },
+            {
+              "id": "chc-espera-amigo",
+              "title": "Aguarda o outro lado conectar",
+              "doing": "Fica na sala enquanto o convidado ainda não chegou.",
+              "thinking": "[Assumption] Ele recebeu? Está abrindo agora?",
+              "feeling": 3,
+              "pain": "[Assumption] Sem sinal do outro lado, quem espera não sabe se o link chegou ou se houve erro.",
+              "opportunity": "[Assumption] Estado explícito de aguardando convidado, com opção de reenviar o link.",
+              "evidence": "",
+              "frontstage": "Sala com um lado vazio.",
+              "backstage": "Aviso de oponente conectado disparado quando o segundo jogador entra.",
+              "support": "Servidor de partidas."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reconectar",
+      "title": "Voltar a uma partida depois de cair",
+      "actor": "jogador-online",
+      "category": "conexao",
+      "scenario": "A internet oscila, a aba é recarregada ou o celular troca de rede no meio da partida.",
+      "goal": "Retomar a mesma partida, com posição e tempo preservados.",
+      "stages": [
+        {
+          "title": "Cair e voltar",
+          "moments": [
+            {
+              "id": "chc-queda",
+              "title": "Perde a conexão no meio do jogo",
+              "doing": "Vê a partida congelar e o aviso de desconexão aparecer.",
+              "thinking": "[Assumption] Perdi a partida? O relógio continua correndo?",
+              "feeling": 1,
+              "pain": "[Assumption] Queda de rede em partida cronometrada custa tempo real, e o jogador não sabe quanto está perdendo enquanto está fora.",
+              "opportunity": "[Assumption] Pausar o relógio do desconectado por uma janela curta, informada aos dois lados.",
+              "evidence": "",
+              "frontstage": "Aviso de desconexão no tabuleiro.",
+              "backstage": "Servidor sinaliza oponente desconectado e mantém a sala viva.",
+              "support": "Servidor de partidas."
+            },
+            {
+              "id": "chc-rejoin",
+              "title": "Reentra na partida em andamento",
+              "doing": "Volta e é recolocado na mesma posição, no mesmo lado.",
+              "thinking": "[Assumption] Voltei igual estava. Isso salvou o jogo.",
+              "feeling": 5,
+              "pain": "[Assumption] A reentrada depende de identificação guardada no navegador: trocar de dispositivo perde a partida.",
+              "opportunity": "[Assumption] Código curto de retomada que funcione em outro dispositivo.",
+              "evidence": "",
+              "frontstage": "Tabuleiro restaurado com a posição e o relógio corretos.",
+              "backstage": "Fluxo de reentrada reassocia o jogador à sala existente.",
+              "support": "Servidor de partidas."
+            },
+            {
+              "id": "chc-oponente-volta",
+              "title": "Vê o oponente reconectar",
+              "doing": "Recebe o aviso de que o outro lado voltou e o jogo segue.",
+              "thinking": "[Assumption] Ele voltou. Não precisei abandonar.",
+              "feeling": 4,
+              "pain": "[Assumption] Enquanto o oponente está fora, não há previsão de retorno nem escolha de esperar ou encerrar.",
+              "opportunity": "[Assumption] Oferecer, a quem ficou, a escolha entre aguardar ou reivindicar a vitória.",
+              "evidence": "",
+              "frontstage": "Aviso de oponente reconectado.",
+              "backstage": "Estado da sala distingue desconectado de saído definitivamente.",
+              "support": "Servidor de partidas."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arena-ia",
+      "title": "Assistir e enfrentar modelos na arena",
+      "actor": "pesquisador-arena",
+      "category": "arena",
+      "scenario": "O pesquisador quer ver dois modelos jogando entre si, ou jogar ele mesmo contra um deles.",
+      "goal": "Comparar o comportamento dos modelos numa partida completa e confiável.",
+      "stages": [
+        {
+          "title": "Configurar",
+          "moments": [
+            {
+              "id": "chc-perfis",
+              "title": "Escolhe os perfis de modelo",
+              "doing": "Seleciona qual modelo joga de cada lado, ou entra no lugar de um deles.",
+              "thinking": "[Assumption] Quero comparar dois modelos na mesma posição inicial.",
+              "feeling": 4,
+              "pain": "[Assumption] Sem controle de semente ou repetição, duas partidas do mesmo par não são diretamente comparáveis.",
+              "opportunity": "[Assumption] Séries de partidas com placar agregado por par de modelos.",
+              "evidence": "",
+              "frontstage": "Configuração da arena com os perfis disponíveis.",
+              "backstage": "Modo da arena escolhido entre modelo contra modelo ou humano contra modelo.",
+              "support": "Roteador de modelos externo."
+            },
+            {
+              "id": "chc-comentario",
+              "title": "Acompanha o comentário automático",
+              "doing": "Lê as linhas de comentário geradas enquanto a partida corre.",
+              "thinking": "[Assumption] O comentário está descrevendo mesmo o que aconteceu no tabuleiro?",
+              "feeling": 3,
+              "pain": "[Assumption] O comentário é gerado por um modelo e pode divergir da posição real sem que nada o contradiga.",
+              "opportunity": "[Assumption] Ancorar cada comentário ao lance específico que ele descreve.",
+              "evidence": "",
+              "frontstage": "Painel de comentários ao lado do tabuleiro.",
+              "backstage": "Perfil de comentário separado dos perfis que jogam.",
+              "support": "Roteador de modelos externo."
+            }
+          ]
+        },
+        {
+          "title": "Sobreviver às falhas",
+          "moments": [
+            {
+              "id": "chc-timeout",
+              "title": "Um modelo falha e a partida pausa",
+              "doing": "Vê a partida interromper em vez de receber um lance automático qualquer.",
+              "thinking": "[Assumption] Prefiro pausa a um lance inventado. Isso mantém o experimento válido.",
+              "feeling": 4,
+              "pain": "[Assumption] A pausa preserva a validade da partida mas depende de intervenção para continuar: uma sessão longa não sobrevive sozinha à noite.",
+              "opportunity": "[Assumption] Nova tentativa automática limitada antes de pausar, com registro da falha.",
+              "evidence": "",
+              "frontstage": "Partida pausada com indicação da falha.",
+              "backstage": "Falha transitória de modelo pausa e preserva a partida, sem lance de reserva automático.",
+              "support": "Roteador de modelos externo via túnel público."
+            },
+            {
+              "id": "chc-tunel",
+              "title": "Depende de um roteador remoto",
+              "doing": "Percebe que os lances dos modelos vêm de um serviço em outra máquina.",
+              "thinking": "[Assumption] Se aquele servidor cair, a arena inteira para.",
+              "feeling": 2,
+              "pain": "[Assumption] A arena depende de um serviço externo alcançado por túnel: uma indisponibilidade lá se manifesta como partida travada aqui.",
+              "opportunity": "[Assumption] Verificação de alcance do roteador antes de iniciar a partida, e não no primeiro lance.",
+              "evidence": "",
+              "frontstage": "Nenhuma: aparece como demora ou falha nos lances.",
+              "backstage": "Chamadas de lance encaminhadas ao roteador de modelos remoto.",
+              "support": "Túnel público para a máquina do roteador."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "revisar-partida",
+      "title": "Revisar a partida depois que ela acaba",
+      "actor": "pesquisador-arena",
+      "category": "revisao",
+      "scenario": "A partida terminou e o interesse agora é entender o que aconteceu lance a lance.",
+      "goal": "Reconstruir a partida com material capturado, relatório e conversas associadas.",
+      "stages": [
+        {
+          "title": "Revisar",
+          "moments": [
+            {
+              "id": "chc-salva",
+              "title": "Encontra a partida salva",
+              "doing": "Abre a lista de partidas guardadas e escolhe a que quer revisar.",
+              "thinking": "[Assumption] Ainda bem que ficou registrado. Não anotei nada durante.",
+              "feeling": 4,
+              "pain": "[Assumption] Sem identidade de jogador, a lista de partidas é do dispositivo e não da pessoa.",
+              "opportunity": "[Assumption] Exportar a partida em formato padrão para guardar fora do site.",
+              "evidence": "",
+              "frontstage": "Lista de partidas salvas.",
+              "backstage": "Partidas persistidas no armazenamento de borda.",
+              "support": "Serviço de borda com estado durável."
+            },
+            {
+              "id": "chc-relatorio",
+              "title": "Lê o relatório estratégico",
+              "doing": "Percorre a análise da partida, o material e as peças capturadas.",
+              "thinking": "[Assumption] Onde exatamente eu perdi? O relatório aponta o lance?",
+              "feeling": 3,
+              "pain": "[Assumption] Um relatório em texto corrido não indica o momento em que a partida virou.",
+              "opportunity": "[Assumption] Marcar no histórico de lances os pontos de virada apontados pelo relatório.",
+              "evidence": "",
+              "frontstage": "Relatório, contagem de material e peças capturadas.",
+              "backstage": "Análise associada à partida persistida.",
+              "support": "Roteador de modelos externo."
+            },
+            {
+              "id": "chc-lance-a-lance",
+              "title": "Navega lance a lance",
+              "doing": "Avança e volta na partida reconstruindo as posições.",
+              "thinking": "[Assumption] Consigo parar exatamente onde quero. É isso que eu precisava.",
+              "feeling": 5,
+              "pain": "[Assumption] A navegação percorre o que aconteceu, mas não deixa explorar variantes alternativas a partir de uma posição.",
+              "opportunity": "[Assumption] Ramificar a partir de qualquer lance para testar linhas alternativas.",
+              "evidence": "",
+              "frontstage": "Controles de navegação sobre o histórico de lances.",
+              "backstage": "Reconstrução da posição a partir da sequência de lances validados.",
+              "support": "Biblioteca de regras de xadrez no cliente."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

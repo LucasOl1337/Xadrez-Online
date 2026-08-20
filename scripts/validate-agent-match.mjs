@@ -2,7 +2,7 @@ import { Chess } from 'chess.js';
 
 const baseUrl = process.argv[2] || 'https://chess.luca-ai.com.br';
 const whiteProfileId = process.argv[3] || 'gpt-5-6-sol';
-const blackProfileId = process.argv[4] || 'gpt-5-6-sol-high';
+const blackProfileId = process.argv[4] || 'gpt-5-5';
 const maxPlies = Math.max(2, Math.min(300, Number(process.argv[5]) || 300));
 const game = new Chess();
 const privateMemory = { white: '', black: '' };
@@ -43,15 +43,9 @@ for (let ply = 1; ply <= maxPlies && !game.isGameOver(); ply += 1) {
   if (!move) throw new Error(`illegal move at ply=${ply}: ${payload.move}`);
   fallbacks += payload.fallback ? 1 : 0;
   totalLatency += payload.latencyMs || 0;
-  if (payload.private?.decision && payload.private?.opponentPlan && payload.private?.opponentPrediction && payload.private?.longTermStrategy && payload.private?.adaptations) {
+  if (typeof payload.private === 'string' && payload.private) {
     privateInsights += 1;
-    privateMemory[color] = [
-      `Decisão anterior: ${payload.private.decision}`,
-      `Plano rival: ${payload.private.opponentPlan}`,
-      `Previsão rival: ${payload.private.opponentPrediction}`,
-      `Plano de longo prazo: ${payload.private.longTermStrategy}`,
-      `Adaptação: ${payload.private.adaptations}`,
-    ].join(' ').slice(0, 1000);
+    privateMemory[color] = payload.private.slice(0, 1_600);
   }
   if (payload.global) {
     globalMessages += 1;

@@ -136,23 +136,30 @@ function readMatchValue(value: unknown): PersistedArenaMatch | null {
 
 function isPersistedMove(value: unknown): value is PersistedArenaMove {
   if (!value || typeof value !== 'object') return false;
-  const move = value as Partial<PersistedArenaMove>;
-  const insight = move.insight as Partial<AgentPrivateInsight> | undefined;
+  const move = value as Partial<PersistedArenaMove> & { insight?: unknown };
+  const insight = normalizeInsight(move.insight);
+  if (insight === null) return false;
+  (move as PersistedArenaMove).insight = insight;
   return typeof move.ply === 'number'
     && typeof move.san === 'string'
     && typeof move.uci === 'string'
     && (move.color === 'white' || move.color === 'black')
     && typeof move.model === 'string'
     && typeof move.latencyMs === 'number'
-    && Boolean(insight)
-    && typeof insight?.decision === 'string'
-    && typeof insight.opponentPlan === 'string'
-    && typeof insight.opponentPrediction === 'string'
-    && typeof insight.longTermStrategy === 'string'
-    && typeof insight.adaptations === 'string'
     && typeof move.global === 'string'
     && (move.inputTokens === undefined || typeof move.inputTokens === 'number')
     && (move.outputTokens === undefined || typeof move.outputTokens === 'number');
+}
+
+/** Free-form string insight, or legacy multi-field object flattened once. */
+function normalizeInsight(value: unknown): AgentPrivateInsight | null {
+  if (typeof value === 'string') return value;
+  if (!value || typeof value !== 'object') return null;
+  const legacy = value as Record<string, unknown>;
+  const parts = ['decision', 'opponentPlan', 'opponentPrediction', 'longTermStrategy', 'adaptations']
+    .map((key) => (typeof legacy[key] === 'string' ? String(legacy[key]) : ''))
+    .filter(Boolean);
+  return parts.length ? parts.join('\n') : '';
 }
 
 function safeGet(key: string) {

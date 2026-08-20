@@ -1,0 +1,74 @@
+cc             cc/claude-fable-5                                       Claude Fable 5
+cc             cc/claude-haiku-4-5-20251001                            Claude 4.5 Haiku
+cc             cc/claude-opus-4-7                                      Claude Opus 4.7
+cc             cc/claude-opus-4-8                                      Claude Opus 4.8
+cc             cc/claude-sonnet-5                                      Claude Sonnet 5
+cx             cx/gpt-5.3-codex-spark                                  GPT 5.3 Codex Spark
+cx             cx/gpt-5.3-codex-spark-review                           GPT 5.3 Codex Spark Review
+cx             cx/gpt-5.4                                              GPT 5.4
+cx             cx/gpt-5.4-mini                                         GPT 5.4 Mini
+cx             cx/gpt-5.4-mini-review                                  GPT 5.4 Mini Review
+cx             cx/gpt-5.4-review                                       GPT 5.4 Review
+cx             cx/gpt-5.5                                              GPT 5.5
+cx             cx/gpt-5.5-review                                       GPT 5.5 Review
+cx             cx/gpt-5.6-luna                                         GPT 5.6 Luna
+cx             cx/gpt-5.6-luna-review                                  GPT 5.6 Luna Review
+cx             cx/gpt-5.6-sol                                          GPT 5.6 Sol
+cx             cx/gpt-5.6-sol-review                                   GPT 5.6 Sol Review
+cx             cx/gpt-5.6-terra                                        GPT 5.6 Terra
+cx             cx/gpt-5.6-terra-review                                 GPT 5.6 Terra Review
+gcli           gcli/grok-4.5                                           Grok 4.5
+gcli           gcli/grok-4.5-high                                      Grok 4.5 (High)
+gcli           gcli/grok-4.5-low                                       Grok 4.5 (Low)
+gcli           gcli/grok-4.5-medium                                    Grok 4.5 (Medium)
+gcli           gcli/grok-build                                         Grok Build
+gemini         gemini/gemini-2.0-flash                                 Gemini 2.0 Flash
+gemini         gemini/gemini-2.5-flash                                 Gemini 2.5 Flash
+gemini         gemini/gemini-2.5-flash                                 Gemini 2.5 Flash
+gemini         gemini/gemini-2.5-flash-lite                            Gemini 2.5 Flash Lite
+gemini         gemini/gemini-2.5-flash-lite                            Gemini 2.5 Flash Lite (Cheapest)
+gemini         gemini/gemini-2.5-pro                                   Gemini 2.5 Pro
+gemini         gemini/gemini-2.5-pro                                   Gemini 2.5 Pro (Best)
+gemini         gemini/gemini-3-flash-preview                           Gemini 3 Flash Preview
+gemini         gemini/gemini-3.1-flash-lite-preview                    Gemini 3.1 Flash Lite Preview
+gemini         gemini/gemini-3.1-pro-preview                           Gemini 3.1 Pro Preview
+gemini         gemini/gemma-4-31b-it                                   Gemma 4 31B IT
+groq           groq/llama-3.3-70b-versatile                            Llama 3.3 70B
+groq           groq/meta-llama/llama-4-maverick-17b-128e-instruct      Llama 4 Maverick
+groq           groq/openai/gpt-oss-120b                                GPT-OSS 120B
+groq           groq/qwen/qwen3-32b                                     Qwen3 32B
+openai         openai/gpt-4-turbo                                      GPT-4 Turbo
+openai         openai/gpt-4.1                                          GPT-4.1
+openai         openai/gpt-4.1-mini                                     GPT-4.1 Mini
+openai         openai/gpt-4.1-nano                                     GPT-4.1 Nano
+openai         openai/gpt-4o                                           GPT-4o
+openai         openai/gpt-4o-mini                                      GPT-4o Mini
+openai         openai/gpt-5                                            GPT-5
+openai         openai/gpt-5-mini                                       GPT-5 Mini
+openai         openai/gpt-5-nano                                       GPT-5 Nano
+openai         openai/gpt-5.1                                          GPT-5.1
+openai         openai/gpt-5.2                                          GPT-5.2
+openai         openai/gpt-5.4                                          GPT-5.4
+openai         openai/gpt-5.4-mini                                     GPT-5.4 Mini
+openai         openai/gpt-5.4-nano                                     GPT-5.4 Nano
+openai         openai/o1                                               O1
+openai         openai/o1-mini                                          O1 Mini
+openai         openai/o3                                               O3
+openai         openai/o3-mini                                          O3 Mini
+openai         openai/o3-pro                                           O3 Pro
+openai         openai/o4-mini                                          O4 Mini
+opencode-go    ocg/deepseek-v4-flash                                   DeepSeek V4 Flash
+opencode-go    ocg/deepseek-v4-pro                                     DeepSeek V4 Pro
+opencode-go    ocg/glm-5.1                                             GLM 5.1
+opencode-go    ocg/glm-5.2                                             GLM 5.2
+opencode-go    ocg/kimi-k2.6                                           Kimi K2.6
+opencode-go    ocg/kimi-k2.7-code                                      Kimi K2.7 Code
+opencode-go    ocg/mimo-v2.5                                           MiMo V2.5
+opencode-go    ocg/mimo-v2.5-pro                                       MiMo V2.5 Pro
+opencode-go    ocg/minimax-m2.5                                        MiniMax M2.5
+opencode-go    ocg/minimax-m2.7                                        MiniMax M2.7
+opencode-go    ocg/minimax-m3                                          MiniMax M3
+opencode-go    ocg/qwen3.6-plus                                        Qwen 3.6 Plus
+opencode-go    ocg/qwen3.7-max                                         Qwen 3.7 Max
+opencode-go    ocg/qwen3.7-plus                                        Qwen 3.7 Plus
+xai            xai/grok-code-fast-1                                    Grok Code Fast

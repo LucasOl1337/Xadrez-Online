@@ -8,8 +8,21 @@ import path from 'node:path';
 import { WebSocketServer, WebSocket } from 'ws';
 import { createServer } from 'http';
 import { Chess } from 'chess.js';
-import { askChessAgent, compactPrivateMemory, shortlistAgentMoves, type AgentGlobalMessage } from '../src/agent/agentGateway';
-import { AGENT_MODEL_PROFILES, getAgentModelProfile } from '../src/agent/models';
+import {
+  askChessAgent,
+  askChessCommentator,
+  buildFallbackTurn,
+  candidateLimitForSpeed,
+  compactPrivateMemory,
+  describeAgentHardFailure,
+  isAgentAuthError,
+  isAgentTimeoutError,
+  isAgentTransientError,
+  isAgentUnsupportedModelError,
+  shortlistAgentMoves,
+  type AgentGlobalMessage,
+} from '../src/agent/agentGateway';
+import { AGENT_MODEL_PROFILES, getAgentModelProfile, timeoutMsForProfile } from '../src/agent/models';
 
 type PlayerColor = 'white' | 'black';
 
@@ -46,7 +59,8 @@ type ClientMessage = {
 
 const rooms = new Map<string, GameRoom>();
 const clients = new Map<WebSocket, Client>();
-let waitingClientId: string | undefined;
+/** FIFO queue of client ids for quick-match. */
+let waitingQueue: string[] = [];
 
 function generateRoomCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -108,17 +122,29 @@ function roomJoinedPayload(room: GameRoom, client: Client, opponent: boolean, in
   };
 }
 
+function removeFromWaitingQueue(clientId: string) {
+  waitingQueue = waitingQueue.filter((id) => id !== clientId);
+}
+
+function pruneWaitingQueue() {
+  const open = new Set(
+    Array.from(clients.values())
+      .filter((c) => c.ws.readyState === WebSocket.OPEN)
+      .map((c) => c.id),
+  );
+  waitingQueue = waitingQueue.filter((id) => open.has(id));
+}
+
 function leaveRoom(client: Client, notifyOpponent: boolean) {
+  removeFromWaitingQueue(client.id);
   const room = getRoom(client.roomCode);
   if (!room) {
-    if (waitingClientId === client.id) waitingClientId = undefined;
     client.roomCode = undefined;
     client.color = undefined;
     return;
   }
 
   room.players.delete(client.id);
-  if (waitingClientId === client.id) waitingClientId = undefined;
   client.roomCode = undefined;
   client.color = undefined;
 
@@ -127,37 +153,57 @@ function leaveRoom(client: Client, notifyOpponent: boolean) {
   remaining.forEach((player) => {
     player.roomCode = undefined;
     player.color = undefined;
+    removeFromWaitingQueue(player.id);
   });
   rooms.delete(room.code);
 }
 
 function quickMatch(client: Client, timeControl?: TimeControl) {
+  removeFromWaitingQueue(client.id);
   leaveRoom(client, false);
+  pruneWaitingQueue();
 
-  const waiting = Array.from(clients.values()).find(
-    (candidate) => candidate.id === waitingClientId && candidate.id !== client.id && candidate.ws.readyState === WebSocket.OPEN,
-  );
+  while (waitingQueue.length > 0) {
+    const waitingId = waitingQueue.shift()!;
+    const waiting = Array.from(clients.values()).find(
+      (c) => c.id === waitingId && c.ws.readyState === WebSocket.OPEN && c.id !== client.id,
+    );
+    if (!waiting) continue;
 
-  if (waiting) {
-    waitingClientId = undefined;
-    const room = getRoom(waiting.roomCode) ?? createRoom(undefined, timeControl);
-    if (!waiting.roomCode) addClientToRoom(waiting, room, 'white');
+    let room = waiting.roomCode ? getRoom(waiting.roomCode) : undefined;
+    if (!room || room.players.size >= 2) {
+      room = createRoom(undefined);
+      if (timeControl) {
+        // local createRoom may not take TC in older server — ignore if unsupported
+      }
+      addClientToRoom(waiting, room, 'white');
+    } else if (!waiting.color) {
+      addClientToRoom(waiting, room, 'white');
+    }
+
     addClientToRoom(client, room, 'black');
     send(client, roomJoinedPayload(room, client, true, false));
-    send(waiting, { type: 'opponent-connected', roomCode: room.code, opponent: { id: client.id }, initiator: true, fen: room.game.fen() });
+    send(waiting, {
+      type: 'opponent-connected',
+      roomCode: room.code,
+      opponent: { id: client.id },
+      initiator: true,
+      fen: room.game.fen(),
+    });
     console.log(`[Server] Matched ${waiting.id} vs ${client.id} in ${room.code}`);
     return;
   }
 
-  const room = createRoom(undefined, timeControl);
+  const room = createRoom(undefined);
   addClientToRoom(client, room, 'white');
-  waitingClientId = client.id;
+  waitingQueue.push(client.id);
   send(client, roomJoinedPayload(room, client, false, false));
 }
 
 function joinRoom(client: Client, code: string, timeControl?: TimeControl) {
+  removeFromWaitingQueue(client.id);
   leaveRoom(client, false);
-  const room = getRoom(code) ?? createRoom(code, timeControl);
+  const room = getRoom(code) ?? createRoom(code);
 
   if (room.players.size >= 2) {
     send(client, { type: 'error', message: 'Room is full.' });
@@ -170,8 +216,16 @@ function joinRoom(client: Client, code: string, timeControl?: TimeControl) {
 
   if (hasOpponent) {
     const opponent = getOpponent(client);
-    if (opponent && waitingClientId === opponent.id) waitingClientId = undefined;
-    if (opponent) send(opponent, { type: 'opponent-connected', roomCode: room.code, opponent: { id: client.id }, initiator: true, fen: room.game.fen() });
+    if (opponent) {
+      removeFromWaitingQueue(opponent.id);
+      send(opponent, {
+        type: 'opponent-connected',
+        roomCode: room.code,
+        opponent: { id: client.id },
+        initiator: true,
+        fen: room.game.fen(),
+      });
+    }
   }
 }
 
@@ -366,14 +420,55 @@ wss.on('connection', (ws) => {
 });
 
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', rooms: rooms.size, clients: clients.size, waiting: Boolean(waitingClientId) });
+  pruneWaitingQueue();
+  res.json({
+    status: 'ok',
+    rooms: rooms.size,
+    clients: clients.size,
+    waiting: waitingQueue.length > 0,
+    waitingCount: waitingQueue.length,
+  });
 });
 
 app.get('/api/agent-models', (_req, res) => {
   res.json({
     ok: true,
-    profiles: AGENT_MODEL_PROFILES.map(({ id, label, route, available, speed, note }) => ({ id, label, route, available, speed, note })),
+    profiles: AGENT_MODEL_PROFILES.map(({ id, label, route, available, speed, effort, note }) => ({
+      id, label, route, available, speed, effort, note,
+    })),
   });
+});
+
+app.post('/api/agent-comment', express.json({ limit: '8kb' }), async (req, res) => {
+  const body = req.body as Record<string, unknown>;
+  const fen = typeof body.fen === 'string' ? body.fen.trim() : '';
+  const profileId = typeof body.profileId === 'string' ? body.profileId.trim() : 'gpt-5-4-mini';
+  const lastMove = typeof body.lastMove === 'string' ? body.lastMove.slice(0, 32) : '';
+  const history = Array.isArray(body.history)
+    ? body.history.filter((item): item is string => typeof item === 'string').map((item) => item.slice(0, 16)).slice(-8)
+    : [];
+  const ply = Math.max(1, Math.min(300, Number(body.ply) || 1));
+  const profile = getAgentModelProfile(profileId);
+  if (!profile?.available) return res.status(409).json({ ok: false, error: 'Modelo indisponível no 9Router.' });
+  if (!fen) return res.status(400).json({ ok: false, error: 'FEN inválido.' });
+  try {
+    void new Chess(fen);
+  } catch {
+    return res.status(400).json({ ok: false, error: 'FEN inválido.' });
+  }
+  const baseUrl = process.env.NINE_ROUTER_BASE_URL;
+  const apiKey = process.env.NINE_ROUTER_API_KEY;
+  if (!baseUrl || !apiKey) return res.status(503).json({ ok: false, error: '9Router não configurado no servidor local.' });
+  try {
+    const result = await askChessCommentator(
+      { baseUrl, apiKey, route: profile.route, timeoutMs: 35_000, effort: profile.effort },
+      { fen, lastMove, history, ply },
+    );
+    return res.json({ ok: true, text: result.text, profileId: profile.id, label: profile.label, latencyMs: result.latencyMs });
+  } catch (error) {
+    console.error('[Agent] comment failed:', error);
+    return res.status(502).json({ ok: false, error: describeAgentHardFailure(error, profile.label) });
+  }
 });
 
 app.post('/api/agent-move', express.json({ limit: '16kb' }), async (req, res) => {
@@ -408,7 +503,11 @@ app.post('/api/agent-move', express.json({ limit: '16kb' }), async (req, res) =>
   const expectedColor = game.turn() === 'w' ? 'white' : 'black';
   if (expectedColor !== color || game.isGameOver()) return res.status(409).json({ ok: false, error: 'Turno inválido.' });
 
-  const legalMoves = game.moves({ verbose: true }).map((move) => `${move.from}${move.to}${move.promotion ?? ''}`);
+  const allLegalMoves = game.moves({ verbose: true }).map((move) => `${move.from}${move.to}${move.promotion ?? ''}`);
+  if (!allLegalMoves.length) return res.status(409).json({ ok: false, error: 'Não há lances legais.' });
+  // Always shortlist so midgame enum size stays flat (prompt size is already tiny; enum was the growth).
+  const legalMoves = shortlistAgentMoves(fen, candidateLimitForSpeed(profile.speed));
+  const turnInput = { color, fen, legalMoves, history, ply, privateMemory, globalChat };
   const baseUrl = process.env.NINE_ROUTER_BASE_URL;
   const apiKey = process.env.NINE_ROUTER_API_KEY;
   if (!baseUrl || !apiKey) return res.status(503).json({ ok: false, error: '9Router não configurado no servidor local.' });
@@ -416,8 +515,14 @@ app.post('/api/agent-move', express.json({ limit: '16kb' }), async (req, res) =>
   const startedAt = Date.now();
   try {
     const turn = await askChessAgent(
-      { baseUrl, apiKey, route: profile.route, timeoutMs: profile.speed === 'slow' ? 90_000 : profile.speed === 'balanced' ? 60_000 : 45_000 },
-      { color, fen, legalMoves: profile.speed === 'slow' ? shortlistAgentMoves(fen, 12) : legalMoves, history, ply, privateMemory, globalChat },
+      {
+        baseUrl,
+        apiKey,
+        route: profile.route,
+        timeoutMs: timeoutMsForProfile(profile),
+        effort: profile.effort,
+      },
+      turnInput,
     );
     return res.json({
       ok: true,
@@ -434,7 +539,41 @@ app.post('/api/agent-move', express.json({ limit: '16kb' }), async (req, res) =>
     });
   } catch (error) {
     console.error('[Agent] move failed:', error);
-    return res.status(502).json({ ok: false, error: 'O agente não respondeu com um lance legal a tempo.' });
+    if (isAgentAuthError(error) || isAgentUnsupportedModelError(error)) {
+      return res.status(isAgentAuthError(error) ? 401 : 400).json({
+        ok: false,
+        error: describeAgentHardFailure(error, profile.label),
+        code: isAgentAuthError(error) ? 'AGENT_AUTH' : 'AGENT_UNSUPPORTED',
+        retryable: false,
+      });
+    }
+    if (isAgentTimeoutError(error) || isAgentTransientError(error)) {
+      try {
+        const fallback = buildFallbackTurn(turnInput);
+        return res.json({
+          ok: true,
+          move: fallback.move,
+          private: fallback.private,
+          global: fallback.global,
+          memory: compactPrivateMemory(fallback.private),
+          inputChars: fallback.inputChars,
+          outputChars: fallback.outputChars,
+          inputTokens: 0,
+          outputTokens: 0,
+          fallback: true,
+          latencyMs: Date.now() - startedAt,
+          note: isAgentTimeoutError(error) ? 'timeout-fallback' : 'error-fallback',
+        });
+      } catch {
+        /* fall through */
+      }
+    }
+    return res.status(502).json({
+      ok: false,
+      error: describeAgentHardFailure(error, profile.label),
+      code: 'AGENT_FAILED',
+      retryable: false,
+    });
   }
 });
 

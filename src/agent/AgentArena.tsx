@@ -82,13 +82,7 @@ function restorePrivateMemory(moves: ArenaMove[]) {
   (['white', 'black'] as const).forEach((color) => {
     const last = [...moves].reverse().find((move) => move.color === color);
     if (!last) return;
-    memory[color] = [
-      `Decisão anterior: ${last.insight.decision}`,
-      `Plano rival: ${last.insight.opponentPlan}`,
-      `Previsão rival: ${last.insight.opponentPrediction}`,
-      `Plano de longo prazo: ${last.insight.longTermStrategy}`,
-      `Adaptação: ${last.insight.adaptations}`,
-    ].join(' ').slice(0, 1000);
+    memory[color] = last.insight.slice(0, 360);
   });
   return memory;
 }
@@ -167,16 +161,6 @@ function delay(ms: number) {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
-function defaultInsight(move: string): AgentPrivateInsight {
-  return {
-    decision: `Vou fazer ${move} para melhorar minha posição.`,
-    opponentPlan: 'Ainda estou identificando o plano atual do oponente.',
-    opponentPrediction: 'Espero que o rival dispute minhas peças ativas e o controle do centro.',
-    longTermStrategy: 'Vou desenvolver minhas peças, proteger o rei e criar um plano conforme a estrutura.',
-    adaptations: 'Mantive o plano anterior porque o último lance não exigiu uma mudança imediata.',
-  };
-}
-
 function AutoScrollFeed({ itemCount, className, children }: {
   itemCount: number;
   className: string;
@@ -239,8 +223,22 @@ function AutoScrollFeed({ itemCount, className, children }: {
 export function AgentArena({ onBack, initialMode = 'ai-vs-ai' }: { onBack: () => void; initialMode?: ArenaMatchMode }) {
   const restoredMatch = React.useMemo(() => loadActiveArenaMatch(), []);
   const [matchMode, setMatchMode] = React.useState<ArenaMatchMode>(restoredMatch?.mode ?? initialMode);
-  const [whiteProfileId, setWhiteProfileId] = React.useState(restoredMatch?.whiteProfileId ?? 'gpt-5-6-sol');
-  const [blackProfileId, setBlackProfileId] = React.useState(restoredMatch?.blackProfileId ?? 'gpt-5-6-sol');
+  const [whiteProfileId, setWhiteProfileId] = React.useState(
+    () => pickAvailableProfileId(restoredMatch?.whiteProfileId, 'gpt-5-6-sol'),
+  );
+  const [blackProfileId, setBlackProfileId] = React.useState(
+    () => pickAvailableProfileId(restoredMatch?.blackProfileId, 'gpt-5-5'),
+  );
+
+  // If a profile was disabled after deploy (e.g. Codex/ChatGPT 400), snap to a working one.
+  React.useEffect(() => {
+    if (!getAgentModelProfile(whiteProfileId)?.available) {
+      setWhiteProfileId(pickAvailableProfileId(undefined, 'gpt-5-6-sol'));
+    }
+    if (!getAgentModelProfile(blackProfileId)?.available) {
+      setBlackProfileId(pickAvailableProfileId(undefined, 'gpt-5-5'));
+    }
+  }, [whiteProfileId, blackProfileId]);
   const [fen, setFen] = React.useState(restoredMatch?.fen ?? START_FEN);
   const [moves, setMoves] = React.useState<ArenaMove[]>(restoredMatch?.moves ?? []);
   const [status, setStatus] = React.useState<ArenaStatus>(
@@ -401,25 +399,45 @@ export function AgentArena({ onBack, initialMode = 'ai-vs-ai' }: { onBack: () =>
   }
 
   async function requestAgentMove(game: Chess, profileId: string, color: AgentColor) {
-    const controller = new AbortController();
-    abortRef.current = controller;
-    const response = await fetch('/api/agent-move', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: controller.signal,
-      body: JSON.stringify({
-        fen: game.fen(),
-        profileId,
-        color,
-        ply: game.history().length + 1,
-        history: game.history().slice(-4),
-        privateMemory: privateMemoryRef.current[color],
-        globalChat: globalChatRef.current.slice(-3),
-      }),
+    const body = JSON.stringify({
+      fen: game.fen(),
+      profileId,
+      color,
+      ply: game.history().length + 1,
+      history: game.history().slice(-4),
+      privateMemory: privateMemoryRef.current[color],
+      globalChat: globalChatRef.current.slice(-3),
     });
-    const payload = await response.json() as AgentMoveResponse;
-    if (response.ok && payload.ok && payload.move) return payload;
-    throw new Error(payload.error || `Falha do agente (${response.status})`);
+
+    // One soft retry for transient gateway pressure; server now prefers fallback over hard fail.
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const controller = new AbortController();
+      abortRef.current = controller;
+      try {
+        const response = await fetch('/api/agent-move', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body,
+        });
+        const payload = await response.json() as AgentMoveResponse;
+        if (response.ok && payload.ok && payload.move) return payload;
+        const retryable = Boolean(payload.retryable) || response.status === 429 || response.status === 503;
+        if (retryable && attempt === 0 && shouldRunRef.current) {
+          await delay(900);
+          continue;
+        }
+        throw new Error(payload.error || `Falha do agente (${response.status})`);
+      } catch (caught) {
+        if (caught instanceof DOMException && caught.name === 'AbortError') throw caught;
+        if (attempt === 0 && shouldRunRef.current) {
+          await delay(900);
+          continue;
+        }
+        throw caught;
+      }
+    }
+    throw new Error('Falha do agente após retry.');
   }
 
   async function runMatch(game: Chess, resume = false, mode: ArenaMatchMode = matchMode) {
@@ -465,13 +483,7 @@ export function AgentArena({ onBack, initialMode = 'ai-vs-ai' }: { onBack: () =>
           global = humanChatDraft.trim().slice(0, 180);
           setHumanChatDraft('');
           if (global) globalChatRef.current = [...globalChatRef.current, { color, ply: game.history().length, message: global }].slice(-6);
-          insight = {
-            decision: `Você escolheu ${played.san}.`,
-            opponentPlan: 'O modelo tentará interpretar sua intenção no próximo turno.',
-            opponentPrediction: 'A resposta será calculada a partir da nova posição.',
-            longTermStrategy: 'Seu plano é definido pelas decisões que você tomar no tabuleiro.',
-            adaptations: 'Este lance foi escolhido diretamente por você.',
-          };
+          insight = '';
         } else {
           setThinkingColor(color);
           const response = await requestAgentMove(game, profile.id, color);
@@ -479,21 +491,17 @@ export function AgentArena({ onBack, initialMode = 'ai-vs-ai' }: { onBack: () =>
           const agentMove = game.move(response.move!);
           if (!agentMove) throw new Error('O servidor devolveu um lance que não é legal nesta posição.');
           played = agentMove;
-          insight = response.private ?? defaultInsight(played.san);
-          global = response.global?.trim() ?? '';
-          latencyMs = response.latencyMs ?? 0;
           fallback = Boolean(response.fallback);
+          insight = fallback ? '' : response.private ?? '';
+          global = fallback ? '' : response.global ?? '';
+          latencyMs = response.latencyMs ?? 0;
           inputChars = response.inputChars ?? 0;
           outputChars = response.outputChars ?? 0;
           inputTokens = response.inputTokens ?? 0;
           outputTokens = response.outputTokens ?? 0;
-          privateMemoryRef.current[color] = [
-            `D:${insight.decision}`,
-            `O:${insight.opponentPlan}`,
-            `P:${insight.opponentPrediction}`,
-            `S:${insight.longTermStrategy}`,
-            `A:${insight.adaptations}`,
-          ].join(' ').slice(0, 280);
+          // Never let contingency moves look like the selected model "thought".
+          if (fallback) model = `${profile.label} · contingência`;
+          privateMemoryRef.current[color] = insight.slice(0, 360);
           if (global) globalChatRef.current = [...globalChatRef.current, { color, ply: game.history().length, message: global }].slice(-6);
         }
 
@@ -613,7 +621,7 @@ export function AgentArena({ onBack, initialMode = 'ai-vs-ai' }: { onBack: () =>
 
           {hasSlowProfile && !running && (
             <div className="arena-speed-warning">
-              Perfil experimental selecionado: pode levar mais de 30 segundos em algumas posições. Para partidas fluidas, prefira GPT 5.6 Sol Normal.
+              Perfil experimental selecionado: pode levar mais de 30 segundos em algumas posições. Se atrasar, a partida usa lance de contingência e continua (não trava).
             </div>
           )}
 
@@ -769,26 +777,28 @@ function PrivateChatPanel({ color, profile, entries, active, human = false, clas
         icon={<Bot size={17} />}
         eyebrow={human ? 'SEUS LANCES' : 'CHAT PRIVADO'}
         title={profile}
-        meta={human ? `${color === 'white' ? 'Brancas' : 'Pretas'} · registro das suas decisões` : `${color === 'white' ? 'Brancas' : 'Pretas'} · explicação rápida gerada da posição`}
+        meta={human ? `${color === 'white' ? 'Brancas' : 'Pretas'} · registro dos seus lances` : `${color === 'white' ? 'Brancas' : 'Pretas'} · texto livre escrito pelo próprio modelo`}
         active={active}
       />
       <AutoScrollFeed itemCount={entries.length} className="agent-chat-feed">
         {entries.length === 0 ? (
-          <ChatEmpty text="As decisões, a leitura do rival e a estratégia aparecerão aqui." />
+          <ChatEmpty text="O modelo pode escrever livremente aqui — ou escolher não dizer nada." />
         ) : entries.map((entry) => (
           <article className="private-thought" key={entry.ply}>
             <div className="thought-meta">
               <strong>{entry.ply}. {entry.san}</strong>
-              <span>{(entry.latencyMs / 1000).toFixed(1)}s</span>
+              <span>{(entry.latencyMs / 1000).toFixed(1)}s{entry.fallback ? ' · fallback' : ''}</span>
             </div>
-            <ThoughtLine label="O que vou fazer agora" text={entry.insight.decision} />
-            <ThoughtLine label="O que acredito que o rival quer" text={entry.insight.opponentPlan} />
-            <ThoughtLine label="O que espero que aconteça em seguida" text={entry.insight.opponentPrediction} />
-            <ThoughtLine label="Meu objetivo para os próximos lances" text={entry.insight.longTermStrategy} emphasis />
-            <ThoughtLine label="Como adaptei meu plano" text={entry.insight.adaptations} emphasis />
-            <small>{entry.inputTokens || entry.outputTokens
-              ? `${entry.inputTokens ?? 0} tokens enviados / ${entry.outputTokens ?? 0} processados · resposta visível: ${entry.outputChars} caracteres`
-              : `${entry.inputChars} caracteres enviados / ${entry.outputChars} recebidos`}</small>
+            {entry.fallback
+              ? <p className="model-authored-silence">Nenhum texto do modelo: o ChessCam aplicou um lance técnico de contingência.</p>
+              : entry.insight
+                ? <p className="model-authored-message">{entry.insight}</p>
+                : <p className="model-authored-silence">O modelo escolheu não escrever uma mensagem neste lance.</p>}
+            <small>{entry.fallback
+              ? 'Lance de contingência (modelo lento/ocupado), identificado como conteúdo técnico do sistema.'
+              : entry.inputTokens || entry.outputTokens
+                ? `${entry.inputTokens ?? 0} tokens enviados / ${entry.outputTokens ?? 0} processados · resposta visível: ${entry.outputChars} caracteres`
+                : `${entry.inputChars} caracteres enviados / ${entry.outputChars} recebidos`}</small>
           </article>
         ))}
       </AutoScrollFeed>
@@ -956,10 +966,6 @@ function ChatHeader({ icon, eyebrow, title, meta, active = false }: {
   );
 }
 
-function ThoughtLine({ label, text, emphasis = false }: { label: string; text: string; emphasis?: boolean }) {
-  return <p className={emphasis ? 'strategy-emphasis' : ''}><b>{label}</b>{text}</p>;
-}
-
 function ChatEmpty({ text }: { text: string }) {
   return <div className="chat-empty"><MessageCircle size={22} /><span>{text}</span></div>;
 }
@@ -971,6 +977,12 @@ function HumanSeat({ label }: { label: string }) {
       <strong>Você</strong>
     </div>
   );
+}
+
+function pickAvailableProfileId(preferred: string | undefined, fallback: string) {
+  if (preferred && getAgentModelProfile(preferred)?.available) return preferred;
+  if (getAgentModelProfile(fallback)?.available) return fallback;
+  return AGENT_MODEL_PROFILES.find((profile) => profile.available)?.id ?? fallback;
 }
 
 function ModelSelect({ label, value, disabled, onChange }: {
@@ -985,7 +997,10 @@ function ModelSelect({ label, value, disabled, onChange }: {
       <select value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)}>
         {AGENT_MODEL_PROFILES.map((profile) => (
           <option key={profile.id} value={profile.id} disabled={!profile.available}>
-            {profile.label}{profile.available ? profile.speed === 'slow' ? ' — lento' : profile.speed === 'fast' ? ' — rápido' : '' : ' — indisponível'}
+            {profile.label}
+            {profile.available
+              ? ` · ${profile.effort}${profile.speed === 'slow' ? ' · lento' : profile.speed === 'fast' ? ' · rápido' : ''}`
+              : ' — indisponível'}
           </option>
         ))}
       </select>
